@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics | Diabetes Risk Predictor{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="analytics-page">
+  <div class="analytics-toolbar card-surface">
+    <div class="range-buttons">
+      <a href="{{ url_for('analytics', range='7') }}" class="pill {% if range_name == '7' %}active{% endif %}">Last 7 Days</a>
+      <a href="{{ url_for('analytics', range='30') }}" class="pill {% if range_name == '30' %}active{% endif %}">Last 30 Days</a>
+      <a href="{{ url_for('analytics', range='90') }}" class="pill {% if range_name == '90' %}active{% endif %}">Last 90 Days</a>
+      <a href="{{ url_for('analytics', range='365') }}" class="pill {% if range_name == '365' %}active{% endif %}">Last Year</a>
+      <a href="{{ url_for('analytics', range='all') }}" class="pill {% if range_name == 'all' %}active{% endif %}">All Time</a>
+    </div>
+    <a href="{{ url_for('analytics_report_pdf') }}" class="secondary-btn" target="_blank">Download Analytics Report (PDF)</a>
+  </div>
+
+  {% if not no_data %}
+    <div class="stats-grid">
+      <div class="stat-card card-surface"><span>Average Glucose</span><strong>{{ '%.1f'|format(avg_glucose) }}</strong></div>
+      <div class="stat-card card-surface"><span>Average Blood Pressure</span><strong>{{ '%.1f'|format(avg_bp) }}</strong></div>
+      <div class="stat-card card-surface"><span>Average BMI</span><strong>{{ '%.1f'|format(avg_bmi) }}</strong></div>
+      <div class="stat-card card-surface"><span>Average Age</span><strong>{{ '%.1f'|format(avg_age) }}</strong></div>
+      <div class="stat-card card-surface"><span>Average Insulin</span><strong>{{ '%.1f'|format(avg_insulin) }}</strong></div>
+      <div class="stat-card card-surface"><span>Average Risk Score</span><strong>{{ '%.1f'|format(avg_risk) }}%</strong></div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="chart-card card-surface"><h3>Glucose Trend</h3>{{ glucose_chart|safe }}</div>
+      <div class="chart-card card-surface"><h3>Blood Pressure Trend</h3>{{ bp_chart|safe }}</div>
+      <div class="chart-card card-surface"><h3>BMI Trend</h3>{{ bmi_chart|safe }}</div>
+      <div class="chart-card card-surface"><h3>Age Trend</h3>{{ age_chart|safe }}</div>
+      <div class="chart-card card-surface"><h3>Insulin Trend</h3>{{ insulin_chart|safe }}</div>
+      <div class="chart-card card-surface"><h3>Risk Score Trend</h3>{{ risk_chart|safe }}</div>
+    </div>
+
+    <div class="insights-box card-surface">
+      <h3>Insights</h3>
+      <ul>
+        {% for insight in insights %}
+          <li>{{ insight }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    <div class="empty-state">No analytics available yet. Complete your first prediction.</div>
+  {% endif %}
+</div>
+{% endblock %}

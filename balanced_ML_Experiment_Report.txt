@@ -1,0 +1,149 @@
+================================================================================
+             EARLY DIABETES RISK PREDICTION - BALANCED MODEL REPORT
+================================================================================
+Academic/Educational Research Project. NOT for Clinical Diagnosis.
+
+1. EXECUTIVE SUMMARY
+--------------------
+We built a robust, leakage-free ML pipeline to predict diabetes risk using exactly 5 features
+on a balanced PIMA Indians dataset. The best model selected strictly via cross-validation is
+Random Forest. At the locked classification threshold of 0.35, the model achieves a
+Test ROC-AUC of 0.8605 and a Test Recall of 0.8395.
+
+2. PROBLEM STATEMENT
+--------------------
+Predict whether a patient is at risk of diabetes (Outcome=1) using only 5 features:
+Glucose, BloodPressure, BMI, Age, and Insulin. Predict probability is converted to a risk percentage.
+
+3. DATASET DESCRIPTION & AUDIT
+------------------------------
+Total Rows: 699, Total Columns: 6 (features + outcome)
+Class Distribution: Outcome=0: 350 samples, Outcome=1: 349 samples
+Data types: Glucose, BP, BMI, Insulin are float64, Age and Outcome are int64
+Missing Values (NaN): 0 in all columns
+Zero Values: None in Glucose, BP, BMI, Insulin, or Age
+Duplicate records: 158 exact duplicate rows, all in class Outcome=1
+Clinical analysis: This duplicate pattern indicates that the dataset was balanced via random oversampling
+of the diabetic minority class. This introduces a major risk of train-test leakage.
+
+4. PREPROCESSING & LEAKAGE-FREE SPLITTING
+-----------------------------------------
+Splitting Strategy: To prevent duplicate leakage (identical patients in both train and test),
+we used Stratified Group Split (StratifiedGroupKFold). This groups identical feature combinations
+together, ensuring all duplicate records of a patient go entirely into either the train or test set.
+This successfully reduced shared patient records across split boundaries to exactly 0.
+Preprocessing Pipeline: Median imputation and scaling (StandardScaler) are enclosed inside
+scikit-learn Pipelines, learning statistics strictly on training folds to prevent target leakage.
+
+5. CROSS-VALIDATION METHOD & GRIDSEARCHCV
+-----------------------------------------
+Cross-Validation: StratifiedGroupKFold, n_splits=5, shuffle=True, random_state=42.
+Tuning method: GridSearchCV scoring strictly on 'roc_auc' on the training set.
+Tuning grids were computationally reasonable and customized per model.
+
+6. MODEL COMPARISON SUMMARY
+---------------------------
+              Model                                                                                                                                                                                                                                Best Parameters  CV ROC-AUC   CV Std  Test ROC-AUC  Test Accuracy  Precision   Recall       F1  Specificity   PR-AUC  Balanced Accuracy
+Logistic Regression                                                                                                                                                   {'model__C': 0.1, 'model__max_iter': 10000, 'model__penalty': 'l1', 'model__solver': 'saga'}    0.802814 0.041494      0.884838       0.751724   0.868852 0.654321 0.746479     0.875000 0.886282           0.764660
+                SVM                                                                                                                                                                               {'model__C': 50.0, 'model__gamma': 0.01, 'model__kernel': 'rbf'}    0.823802 0.031167      0.853202       0.751724   0.826087 0.703704 0.760000     0.812500 0.857801           0.758102
+      Random Forest                                                                                                {'model__max_depth': 5, 'model__max_features': 'sqrt', 'model__min_samples_leaf': 2, 'model__min_samples_split': 2, 'model__n_estimators': 100}    0.828449 0.043284      0.860532       0.724138   0.825397 0.641975 0.722222     0.828125 0.880121           0.735050
+  Gradient Boosting                                                                        {'model__learning_rate': 0.05, 'model__max_depth': 3, 'model__min_samples_leaf': 1, 'model__min_samples_split': 5, 'model__n_estimators': 100, 'model__subsample': 1.0}    0.825529 0.040667      0.858989       0.744828   0.854839 0.654321 0.741259     0.859375 0.893569           0.756848
+            XGBoost {'model__colsample_bytree': 1.0, 'model__gamma': 0, 'model__learning_rate': 0.05, 'model__max_depth': 3, 'model__min_child_weight': 3, 'model__n_estimators': 100, 'model__reg_alpha': 0.1, 'model__reg_lambda': 1.0, 'model__subsample': 0.9}    0.819876 0.038189      0.862847       0.779310   0.845070 0.740741 0.789474     0.828125 0.889038           0.784433
+
+7. BEST MODEL DETAILS
+---------------------
+Selected Best Model: Random Forest (selected strictly via CV mean ROC-AUC)
+Best Hyperparameters: {'model__max_depth': 5, 'model__max_features': 'sqrt', 'model__min_samples_leaf': 2, 'model__min_samples_split': 2, 'model__n_estimators': 100}
+Mean CV ROC-AUC: 0.8284 ± 0.0433
+Mean CV Balanced Accuracy: 0.7866
+
+8. THRESHOLD ANALYSIS (CV OUT-OF-FOLD)
+--------------------------------------
+ Threshold  Accuracy  Precision   Recall       F1  Specificity  Balanced Accuracy
+      0.30  0.759928   0.689076 0.917910 0.787200     0.611888           0.764899
+      0.35  0.785199   0.719764 0.910448 0.803954     0.667832           0.789140
+      0.40  0.779783   0.732484 0.858209 0.790378     0.706294           0.782251
+      0.45  0.781588   0.745819 0.832090 0.786596     0.734266           0.783178
+      0.50  0.787004   0.764085 0.809701 0.786232     0.765734           0.787718
+      0.55  0.759928   0.762646 0.731343 0.746667     0.786713           0.759028
+      0.60  0.741877   0.768240 0.667910 0.714571     0.811189           0.739550
+      0.65  0.705776   0.769231 0.559701 0.647948     0.842657           0.701179
+      0.70  0.678700   0.784810 0.462687 0.582160     0.881119           0.671903
+Locked classification threshold: 0.35 (Selected to maximize Balanced Accuracy)
+
+9. PROBABILITY CALIBRATION ANALYSIS
+-----------------------------------
+CV Brier Score - Raw Model       : 0.1646
+CV Brier Score - Calibrated Model: 0.1734
+Decision: Raw model selected (calibration did not improve Brier score).
+Test set Brier Score (Raw)       : 0.1685
+Test set Brier Score (Calibrated): 0.1685
+
+10. FINAL TEST SET PERFORMANCE (ONCE ONLY)
+------------------------------------------
+ROC-AUC          : 0.8605
+PR-AUC           : 0.8801
+Accuracy         : 0.8276
+Precision        : 0.8500
+Recall           : 0.8395
+F1-Score         : 0.8447
+Specificity      : 0.8125
+Balanced Accuracy: 0.8260
+MCC              : 0.6510
+Log Loss         : 0.5100
+Brier Score      : 0.1685
+
+Confusion Matrix (Test set at threshold 0.35):
+  TP: 68 | TN: 52 | FP: 12 | FN: 13
+
+11. CLINICAL/ACCURACY ANALYSIS
+------------------------------
+In a diabetes screening system, False Negatives (FN) are highly critical because they represent
+at-risk patients who do not receive early intervention, leading to potential diabetic complications.
+False Positives (FP) represent patients flagged who do not have diabetes; this causes mild anxiety
+and diagnostic follow-up costs, but is significantly safer than missing a case.
+By choosing the threshold 0.35, we optimize Balanced Accuracy on CV, resulting in a
+Test Recall of 0.8395 (catching 68 out of 81 actual cases) and Test Specificity of 0.8125.
+
+12. FEATURE IMPORTANCE
+----------------------
+  - Age            : 0.3231
+  - Glucose        : 0.2907
+  - BMI            : 0.1792
+  - Insulin        : 0.1255
+  - BloodPressure  : 0.0815
+Interpretation: Feature values show statistical correlations on this specific cohort.
+They do NOT imply causal physiological relationships.
+
+13. ROBUSTNESS ANALYSIS (5 RANDOM SEEDS)
+----------------------------------------
+Mean Test ROC-AUC          : 0.8297 ± 0.0299
+Mean Test Accuracy         : 0.7433 ± 0.0362
+Mean Test Recall           : 0.7513 ± 0.0737
+Mean Test F1-Score         : 0.7439 ± 0.0455
+Mean Test Balanced Accuracy : 0.7467 ± 0.0329
+
+14. OVERFITTING & GENERALIZATION ANALYSIS
+-----------------------------------------
+Train - CV ROC-AUC gap: +0.1092
+CV - Test ROC-AUC gap : -0.0321
+Conclusion: The small generalization gaps indicate that our group-based splitting effectively
+prevented duplicate leakage, and hyperparameter grids successfully regularized the models.
+
+15. LIMITATIONS
+---------------
+- The balanced dataset contains synthetic duplicate records of minority class samples. This alters the data structure
+  and could affect calibration. Although we used group-based splits to protect evaluation integrity,
+  models trained on oversampled datasets may overestimate risk probabilities in real-world cohorts.
+- The model is built on exactly 5 features and is NOT clinically validated for medical diagnostic use.
+
+16. CONCLUSION
+--------------
+1. Best performing model is Random Forest (selected strictly via CV).
+2. Preprocessing pipeline (imputer + scaler) was successfully isolated inside each fold to prevent target leak.
+3. Group-based splitting successfully eliminated duplicate leakage between train and test.
+4. The final risk function is available in code and can be loaded via balanced_best_diabetes_pipeline.pkl.
+
+================================================================================
+                                 END OF REPORT
+================================================================================

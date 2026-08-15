@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}History | Diabetes Risk Predictor{% endblock %}
+{% block page_title %}History{% endblock %}
+
+{% block content %}
+<div class="history-page">
+  <div class="page-header-row history-toolbar">
+    <div class="filter-row">
+      <span class="muted-text">Past Assessments</span>
+    </div>
+    <a href="{{ url_for('overall_report_pdf') }}" class="primary-btn">Download Overall Report (PDF)</a>
+  </div>
+
+  {% if predictions %}
+    <div class="table-wrapper card-surface">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date &amp; Time</th>
+            <th>Risk Score</th>
+            <th>Risk Level</th>
+            <th>Key Health Inputs</th>
+            <th>Remarks</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in predictions %}
+          <tr>
+            <td>{{ item.created_at }}</td>
+            <td>{{ '%.1f'|format(item.risk_score) }}%</td>
+            <td><span class="risk-chip {{ item.risk_category.lower().replace(' ', '-') }}">{{ item.risk_category }}</span></td>
+            <td>Glucose: {{ item.glucose }}<br>Blood Pressure: {{ item.blood_pressure }}<br>BMI: {{ item.bmi }}<br>Age: {{ item.age }}<br>Insulin: {{ item.insulin }}</td>
+            <td>{{ item.remarks or '—' }}</td>
+            <td class="action-col">
+              <a href="{{ url_for('prediction_report_pdf', prediction_id=item.id) }}" class="text-btn">Download Report</a>
+              <form method="post" action="{{ url_for('delete_prediction', prediction_id=item.id) }}" onsubmit="return confirm('Delete this assessment?');">
+                <button type="submit" class="text-btn danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-row">
+      {% if page > 1 %}
+        <a href="{{ url_for('history', page=page-1) }}" class="secondary-btn">Previous</a>
+      {% endif %}
+      <span>Page {{ page }} of {{ total_pages }}</span>
+      {% if page < total_pages %}
+        <a href="{{ url_for('history', page=page+1) }}" class="secondary-btn">Next</a>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="empty-state">No assessments yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
